@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>QOCET · Tutorials</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+  <style>
+    :root{
+      --bg-cream:#FDF6EC;
+      --bg-green:#D4F6B4;
+      --bg-pink:#F8DFFF;
+      --text-dark:#4B4B4B;
+    }
+    body{
+      font-family:'Fredoka',system-ui,Arial;
+      background:var(--bg-cream);
+      color:var(--text-dark);
+    }
+    .chip{ background: rgba(255,255,255,.7); border: 2px solid rgba(0,0,0,.06); }
+    .card{ background: rgba(255,255,255,.8); border: 4px solid var(--bg-pink); }
+  </style>
+</head>
+
+<body class="min-h-screen flex flex-col">
+
+<header class="sticky top-0 z-20 bg-[var(--bg-cream)]/90 backdrop-blur shadow-sm">
+    <div class="max-w-5xl mx-auto px-4 py-4 flex items-center justify-between">
+
+      <div class="flex items-center gap-3">
+        <button id="openSidenav"
+          class="inline-flex items-center justify-center w-10 h-10 rounded-xl hover:bg-black/5 active:scale-95 transition"
+          aria-label="Open menu" type="button">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
+
+        <a href="{{ url_for('homepage') }}" class="inline-block group">
+          <div class="text-2xl font-bold tracking-tight cursor-pointer transition-transform duration-200 group-hover:scale-105">
+            <span class="text-pink-300">Q</span>
+            <span class="text-[var(--bg-pink)]">O</span>
+            <span class="text-sky-300">C</span>
+            <span class="text-[var(--bg-pink)]">E</span>
+            <span class="text-[var(--bg-green)]">T</span>
+          </div>
+        </a>
+      </div>
+
+      <a href="{{ url_for('profile') }}">
+        <img
+          src="{% if current_user.is_authenticated and current_user.profile_pic %}{{ url_for('static', filename=current_user.profile_pic) }}{% else %}{{ url_for('static', filename='img/profile.png') }}{% endif %}"
+          alt="Profile"
+          class="w-9 h-9 rounded-full object-cover border-2 border-white shadow-sm"
+        />
+      </a>
+
+    </div>
+  </header>
+  <!-- SIDENAV OVERLAY -->
+  <div id="sidenavOverlay" class="fixed inset-0 z-40 hidden">
+    <div id="sidenavBackdrop" class="absolute inset-0 bg-black/40"></div>
+
+    <aside
+      id="sidenav"
+      class="absolute left-0 top-0 h-full w-72 bg-white/95 backdrop-blur shadow-2xl p-5 transform -translate-x-full transition-transform duration-200"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Side navigation"
+    >
+      <div class="flex items-center justify-between mb-6">
+        <div class="font-extrabold text-lg">Menu</div>
+        <button id="closeSidenav" class="w-9 h-9 rounded-xl hover:bg-black/5 transition" aria-label="Close menu" type="button">✕</button>
+      </div>
+
+      <nav class="flex flex-col gap-2 text-sm">
+        <a href="{{ url_for('homepage') }}" class="px-3 py-2 rounded-xl hover:bg-black/5">Home</a>
+        <a href="{{ url_for('patterntranslator') }}" class="px-3 py-2 rounded-xl hover:bg-black/5">Pattern Translator</a>
+        <a href="{{ url_for('tutorials') }}" class="px-3 py-2 rounded-xl hover:bg-black/5">Crochet Tutorials</a>
+        <a href="{{ url_for('forum') }}" class="px-3 py-2 rounded-xl hover:bg-black/5">Forum</a>
+      </nav>
+
+      <div class="mt-6 pt-4 border-t border-black/10 text-xs text-gray-500">
+        Press <span class="font-semibold">Esc</span> to close.
+      </div>
+    </aside>
+  </div>
+
+  <main class="flex-1">
+    <div class="max-w-6xl mx-auto px-4 py-8 space-y-6">
+
+      <!-- Page title -->
+      <div class="text-center">
+        <h1 class="text-3xl sm:text-4xl font-black tracking-[0.25em] text-gray-900">TUTORIALS</h1>
+        <p class="text-sm text-gray-600 mt-2">Search for tutorials, watch directly here.</p>
+      </div>
+
+      <!-- Filters -->
+      <section class="card rounded-3xl shadow-sm p-4 md:p-6">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+
+          <input
+            id="searchInput"
+            type="text"
+            placeholder="Search tutorial title..."
+            class="w-full rounded-2xl border border-pink-200 px-4 py-2 bg-white/70 focus:outline-none"
+          />
+
+          <select id="categoryFilter" name="cat"
+  class="w-full rounded-2xl border border-pink-200 px-4 py-2 bg-white/70 focus:outline-none">
+  <option value="">All Categories</option>
+
+  {% for c in categories %}
+    <option value="{{ c.id }}" {% if cat and cat|int == c.id %}selected{% endif %}>
+      {{ c.name }}
+    </option>
+  {% endfor %}
+</select>
+
+
+          <select id="levelFilter" class="w-full rounded-2xl border border-pink-200 px-4 py-2 bg-white/70 focus:outline-none">
+            <option value="">All Levels</option>
+            <option value="Beginner">Beginner</option>
+            <option value="Intermediate">Intermediate</option>
+            <option value="Advanced">Advanced</option>
+          </select>
+
+        </div>
+      </section>
+
+      <!-- Player -->
+      <section class="card rounded-3xl shadow-sm p-4 md:p-6">
+        <div class="font-black text-lg mb-3" id="playerTitle">Select a tutorial to play 🎥</div>
+
+        <div class="w-full overflow-hidden rounded-2xl bg-black aspect-video">
+          <iframe
+            id="ytPlayer"
+            class="w-full h-full"
+            src=""
+            title="YouTube video player"
+            frameborder="0"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+            allowfullscreen
+          ></iframe>
+        </div>
+
+        <div class="mt-3 text-xs text-gray-600">
+          Tip: If autoplay doesn’t work, click Play inside the player (browser policy).
+        </div>
+      </section>
+
+
+      <!-- Tutorials grid -->
+      <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4" id="tutorialGrid">
+
+        {% for t in tutorials %}
+        <button
+          type="button"
+          class="card rounded-3xl shadow-sm p-5 text-left hover:scale-[1.01] active:scale-[0.99] transition"
+          data-title="{{ t.title }}"
+          data-category="{{ t.category }}"
+          data-level="{{ t.level }}"
+          data-url="{{ t.youtube_url }}"
+          onclick="playTutorial(this)"
+        >
+          <div class="flex items-start justify-between gap-2">
+            <div class="font-black text-lg text-gray-900">{{ t.title }}</div>
+            <div class="text-xs px-2 py-1 rounded-full chip font-bold">{{ t.level }}</div>
+          </div>
+
+          <div class="mt-2 text-sm text-gray-700">
+            Category: <span class="font-semibold">{{ t.category }}</span>
+          </div>
+
+          {% if t.tags %}
+          <div class="mt-3 flex flex-wrap gap-2">
+            {% for tag in t.tags %}
+              <span class="text-[11px] px-2 py-1 rounded-full chip">#{{ tag }}</span>
+            {% endfor %}
+          </div>
+          {% endif %}
+
+          <div class="mt-4 text-sm font-bold text-pink-600">▶ Watch here</div>
+        </button>
+        {% endfor %}
+
+      </section>
+
+      <div id="noResults" class="hidden text-center text-sm text-gray-600 py-6">
+        No tutorials match your search/filter.
+      </div>
+
+    </div>
+  </main>
+<footer class="py-5 text-center text-[11px] text-gray-600">
+    QOCET · Tutorials
+  </footer>
+  <script>
+    // Convert YouTube URL to embed URL
+    function toEmbed(url) {
+      if (!url) return "";
+      // supports youtu.be and youtube.com/watch?v=
+      let id = "";
+      try {
+        const u = new URL(url);
+        if (u.hostname.includes("youtu.be")) {
+          id = u.pathname.replace("/", "");
+        } else {
+          id = u.searchParams.get("v") || "";
+        }
+      } catch (e) {
+        return "";
+      }
+      return id ? `https://www.youtube.com/embed/${id}` : "";
+    }
+
+    function playTutorial(btn) {
+      const title = btn.getAttribute("data-title");
+      const url = btn.getAttribute("data-url");
+      const embed = toEmbed(url);
+
+      document.getElementById("playerTitle").textContent = title;
+      document.getElementById("ytPlayer").src = embed;
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    // Filtering
+    const searchInput = document.getElementById("searchInput");
+    const categoryFilter = document.getElementById("categoryFilter");
+    const levelFilter = document.getElementById("levelFilter");
+    const grid = document.getElementById("tutorialGrid");
+    const noResults = document.getElementById("noResults");
+
+    function applyFilters() {
+      const q = searchInput.value.trim().toLowerCase();
+      const cat = categoryFilter.value;
+      const lvl = levelFilter.value;
+
+      let shown = 0;
+      const cards = grid.querySelectorAll("button[data-title]");
+
+      cards.forEach(card => {
+        const title = (card.getAttribute("data-title") || "").toLowerCase();
+        const c = card.getAttribute("data-category") || "";
+        const l = card.getAttribute("data-level") || "";
+
+        const matchQ = !q || title.includes(q);
+        const matchC = !cat || c === cat;
+        const matchL = !lvl || l === lvl;
+
+        const ok = matchQ && matchC && matchL;
+        card.style.display = ok ? "" : "none";
+        if (ok) shown++;
+      });
+
+      noResults.classList.toggle("hidden", shown !== 0);
+    }
+
+    searchInput.addEventListener("input", applyFilters);
+    categoryFilter.addEventListener("change", applyFilters);
+    levelFilter.addEventListener("change", applyFilters);
+  </script>
+  <script>
+    const openBtn = document.getElementById("openSidenav");
+    const closeBtn = document.getElementById("closeSidenav");
+    const overlay = document.getElementById("sidenavOverlay");
+    const drawer = document.getElementById("sidenav");
+    const backdrop = document.getElementById("sidenavBackdrop");
+
+    function openNav() {
+      overlay.classList.remove("hidden");
+      requestAnimationFrame(() => drawer.classList.remove("-translate-x-full"));
+    }
+    function closeNav() {
+      drawer.classList.add("-translate-x-full");
+      setTimeout(() => overlay.classList.add("hidden"), 200);
+    }
+
+    openBtn?.addEventListener("click", openNav);
+    closeBtn?.addEventListener("click", closeNav);
+    backdrop?.addEventListener("click", closeNav);
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !overlay.classList.contains("hidden")) closeNav();
+    });
+  </script>
+
+</body>
+</html>

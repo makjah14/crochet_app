@@ -1,0 +1,390 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>QOCET · Manage Forum</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+  <style>
+    :root{
+      --bg-cream:#FDF6EC;
+      --bg-green:#D4F6B4;
+      --bg-pink:#F8DFFF;
+      --text-dark:#4B4B4B;
+      --bg-purple:#E9C7FF;
+      --card-green:#BFF48A;
+    }
+    body{
+      font-family:'Fredoka',system-ui,Arial;
+      background:var(--bg-cream);
+      color:var(--text-dark);
+    }
+    .bubble-title{
+      letter-spacing: .35em;
+      text-transform: uppercase;
+      font-weight: 900;
+      color: #111;
+      text-shadow: 0 1px 0 rgba(0,0,0,.04);
+    }
+    .guide-card{
+      background: var(--card-green);
+      border-radius: 42px;
+      border: 6px solid rgba(255,255,255,.85);
+      box-shadow: 0 12px 30px rgba(0,0,0,.06);
+      position: relative;
+      overflow: hidden;
+    }
+    .guide-card::before{
+      content:"";
+      position:absolute;
+      inset:14px;
+      border-radius: 34px;
+      border: 4px solid rgba(255,255,255,.65);
+      pointer-events:none;
+    }
+    .guide-card .card-inner{
+      padding: 28px;
+      position: relative;
+      z-index: 1;
+    }
+    .pill{
+      background: rgba(255,255,255,.75);
+      border: 2px solid rgba(255,255,255,.9);
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-weight: 900;
+    }
+    .input{
+      width:100%;
+      background: rgba(255,255,255,.85);
+      border: 2px solid rgba(255,255,255,.9);
+      border-radius: 18px;
+      padding: 10px 14px;
+      outline: none;
+    }
+    textarea.input{ resize: vertical; }
+    .btn{
+      border-radius: 999px;
+      padding: 10px 16px;
+      font-weight: 900;
+      border: 3px solid rgba(255,255,255,.9);
+      background: rgba(255,255,255,.75);
+      transition: transform .12s ease;
+      white-space: nowrap;
+    }
+    .btn:hover{ transform: scale(1.01); }
+    .btn-pink{ background: rgba(248,180,198,.95); color:#fff; border:none; }
+    .btn-green{ background: rgba(212,246,180,.95); }
+    .softbox{
+      background: rgba(255,255,255,.70);
+      border: 4px solid rgba(255,255,255,.85);
+      border-radius: 28px;
+      padding: 16px;
+    }
+    .tag{
+      display:inline-flex;
+      align-items:center;
+      gap:6px;
+      padding:6px 10px;
+      border-radius:999px;
+      border:2px solid rgba(255,255,255,.9);
+      background: rgba(255,255,255,.75);
+      font-weight: 900;
+      font-size: 12px;
+    }
+    .post-card{
+      background: rgba(255,255,255,.70);
+      border: 4px solid rgba(255,255,255,.85);
+      border-radius: 28px;
+      padding: 16px;
+    }
+    .admin-highlight{
+      background: rgba(233,199,255,.55);
+      border: 2px dashed rgba(255,255,255,.9);
+      border-radius: 18px;
+      padding: 12px;
+      margin-top: 12px;
+      font-weight: 800;
+      color: rgba(17,17,17,.85);
+    }
+    .mono{
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      font-size: 12px;
+      font-weight: 700;
+      color: rgba(17,17,17,.75);
+      white-space: pre-wrap;
+    }
+  </style>
+</head>
+
+<body class="min-h-screen flex flex-col">
+
+  <!-- HEADER -->
+  <header class="sticky top-0 z-20 bg-[var(--bg-cream)]/90 backdrop-blur shadow-sm">
+    <div class="max-w-5xl mx-auto px-4 py-4 flex items-center justify-between">
+
+      <div class="flex items-center gap-3">
+        <button id="openSidenav"
+          class="inline-flex items-center justify-center w-10 h-10 rounded-xl hover:bg-black/5 active:scale-95 transition"
+          aria-label="Open menu" type="button">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
+
+        <a href="{{ url_for('homepage') }}" class="inline-block group">
+          <div class="text-2xl font-bold tracking-tight cursor-pointer transition-transform duration-200 group-hover:scale-105">
+            <span class="text-pink-300">Q</span>
+            <span class="text-[var(--bg-pink)]">O</span>
+            <span class="text-sky-300">C</span>
+            <span class="text-[var(--bg-pink)]">E</span>
+            <span class="text-[var(--bg-green)]">T</span>
+          </div>
+        </a>
+      </div>
+
+      <a href="{{ url_for('admin_profile') }}">
+        <img
+          src="{% if current_user.profile_pic %}{{ url_for('static', filename=current_user.profile_pic) }}{% else %}{{ url_for('static', filename='img/profile.png') }}{% endif %}"
+          alt="Profile"
+          class="w-9 h-9 rounded-full object-cover border-2 border-white shadow-sm"
+        />
+      </a>
+    </div>
+  </header>
+
+  <!-- SIDENAV -->
+  <div id="sidenavOverlay" class="fixed inset-0 z-40 hidden">
+    <div id="sidenavBackdrop" class="absolute inset-0 bg-black/40"></div>
+
+    <aside id="sidenav"
+      class="absolute left-0 top-0 h-full w-72 bg-white/95 backdrop-blur shadow-2xl p-5 transform -translate-x-full transition-transform duration-200"
+      role="dialog" aria-modal="true" aria-label="Side navigation">
+
+      <div class="flex items-center justify-between mb-6">
+        <div class="font-extrabold text-lg">Admin Menu</div>
+        <button id="closeSidenav" class="w-9 h-9 rounded-xl hover:bg-black/5 transition" aria-label="Close menu" type="button">✕</button>
+      </div>
+
+      <nav class="flex flex-col gap-2 text-sm">
+        <a href="{{ url_for('admin_profile') }}" class="px-3 py-2 rounded-xl hover:bg-black/5">Admin Profile</a>
+        <a href="{{ url_for('admin_manage_tutorials') }}" class="px-3 py-2 rounded-xl hover:bg-black/5">Manage Tutorials</a>
+
+        <!-- active -->
+        <a href="{{ url_for('admin_manage_forum') }}" class="px-3 py-2 rounded-xl bg-black/5">Manage Forum</a>
+
+        <a href="{{ url_for('admin_manage_categories') }}" class="px-3 py-2 rounded-xl hover:bg-black/5">Manage Categories</a>
+        <div class="h-px bg-black/10 my-2"></div>
+      </nav>
+
+      <div class="mt-6 text-xs text-gray-600">
+        Press <span class="font-semibold">Esc</span> to close.
+      </div>
+    </aside>
+  </div>
+
+  <!-- MAIN -->
+  <main class="flex-1">
+    <div class="max-w-5xl mx-auto px-4 py-10">
+
+      <div class="text-center mb-8">
+        <h1 class="bubble-title text-3xl sm:text-4xl">MANAGE FORUM</h1>
+        <div class="mt-3 inline-flex items-center gap-2 pill">
+          <span>Hi Admin</span>
+          <span class="text-gray-900">{{ current_user.name or "Admin" }}</span>
+        </div>
+      </div>
+
+      <!-- Flash messages -->
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <div class="space-y-2 mb-6">
+            {% for category, message in messages %}
+              <div class="px-4 py-3 rounded-2xl border-4 border-white/80 bg-white/70 font-bold">
+                {{ message }}
+              </div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+
+      <!-- FILTERS -->
+      <section class="guide-card mb-8">
+        <div class="card-inner">
+          <div class="text-center">
+            <div class="text-white font-black text-2xl sm:text-3xl tracking-[0.35em]">FILTER</div>
+          </div>
+
+          <form method="GET" action="{{ url_for('admin_manage_forum') }}" class="mt-8 grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
+            <div class="sm:col-span-2">
+              <div class="font-black mb-1">Search</div>
+              <input class="input" type="text" name="q" value="{{ q or '' }}" placeholder="title, content, user name/email...">
+              <div class="text-xs font-black text-gray-700/70 mt-2">
+                Search uses title + content + user name + user email
+              </div>
+            </div>
+
+            <div>
+              <div class="font-black mb-1">Category</div>
+              <select class="input" name="cat">
+                <option value="">— All —</option>
+                {% for c in categories %}
+                  <option value="{{ c.id }}" {% if cat and cat|string == c.id|string %}selected{% endif %}>
+                    {{ c.name }}
+                  </option>
+                {% endfor %}
+              </select>
+            </div>
+
+            <div class="sm:col-span-3 flex justify-end gap-2">
+              <a class="btn" href="{{ url_for('admin_manage_forum') }}">Reset</a>
+              <button class="btn btn-pink" type="submit">Search</button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- POSTS LIST -->
+      <section class="guide-card">
+        <div class="card-inner">
+          <div class="text-center">
+            <div class="text-white font-black text-2xl sm:text-3xl tracking-[0.35em]">POSTS</div>
+          </div>
+
+          <div class="mt-6 softbox flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <div class="font-black text-gray-900">Showing: {{ posts|length }} posts</div>
+            <div class="text-xs font-black text-gray-700/70">
+              Admin can reply & delete posts (delete requires a reason)
+            </div>
+          </div>
+
+          <div class="mt-5 space-y-3">
+            {% if posts and posts|length > 0 %}
+              {% for p in posts %}
+                <div class="post-card">
+                  <div class="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
+                    <!-- LEFT: POST CONTENT -->
+                    <div class="min-w-0 flex-1">
+                      <div class="font-black text-gray-900 text-lg truncate">{{ p.title }}</div>
+
+                      <div class="mt-2 flex flex-wrap items-center gap-2">
+                        <span class="tag">👤 {{ p.user.name if p.user else 'Unknown' }}</span>
+                        <span class="tag">✉ {{ p.user.email if p.user else '-' }}</span>
+                        <span class="tag">🏷 {{ p.category.name if p.category else 'No category' }}</span>
+                        <span class="tag">🕒 {{ p.created_at.strftime('%Y-%m-%d %H:%M') if p.created_at else '' }}</span>
+                        <span class="tag">ID {{ p.id }}</span>
+                      </div>
+
+                      <!-- Content (with admin replies embedded) -->
+                      <div class="mt-3 text-sm font-medium text-gray-900/90 whitespace-pre-wrap">
+                        {{ p.content }}
+                      </div>
+
+
+                    </div>
+
+                    <!-- RIGHT: ACTIONS -->
+                    <div class="w-full md:w-72 flex flex-col gap-3">
+
+                      <!-- ADMIN REPLY -->
+                      <details class="softbox">
+                        <summary class="cursor-pointer select-none font-black text-sm">
+                          💬 Reply as Admin
+                        </summary>
+
+                        <form method="POST"
+                              action="{{ url_for('admin_reply_forum', post_id=p.id) }}"
+                              class="mt-3 space-y-2">
+                          <textarea
+                            name="reply"
+                            required
+                            rows="3"
+                            class="input"
+                            placeholder="Write admin response..."></textarea>
+
+                          <button class="btn btn-green text-xs w-full" type="submit">
+                            Post Reply
+                          </button>
+                        </form>
+                      </details>
+
+                      <!-- ADMIN DELETE (REQUIRES REASON) -->
+                      <details class="softbox">
+                        <summary class="cursor-pointer select-none font-black text-sm text-red-600">
+                          🗑 Delete Post
+                        </summary>
+
+                        <form method="POST"
+                              action="{{ url_for('admin_delete_any_post', post_id=p.id) }}"
+                              class="mt-3 space-y-2"
+                              onsubmit="return confirm('Are you sure you want to delete this post?');">
+                          <textarea
+                            name="reason"
+                            required
+                            rows="2"
+                            class="input"
+                            placeholder="Reason for deletion (required)"></textarea>
+
+                          <button class="btn btn-pink text-xs w-full" type="submit">
+                            Delete Post
+                          </button>
+
+                          <div class="text-xs font-black text-gray-700/70 mt-2">
+                            Reason is required before deleting (moderation policy).
+                          </div>
+                        </form>
+                      </details>
+
+                    </div>
+                  </div>
+                </div>
+              {% endfor %}
+            {% else %}
+              <div class="softbox text-center font-black">
+                No posts found 🌸
+              </div>
+            {% endif %}
+          </div>
+
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <footer class="py-5 text-center text-[11px] text-gray-600">
+    QOCET · Manage Forum
+  </footer>
+
+  <script>
+    // Sidenav
+    const openBtn = document.getElementById("openSidenav");
+    const closeBtn = document.getElementById("closeSidenav");
+    const overlay = document.getElementById("sidenavOverlay");
+    const drawer = document.getElementById("sidenav");
+    const backdrop = document.getElementById("sidenavBackdrop");
+
+    function openNav() {
+      overlay.classList.remove("hidden");
+      requestAnimationFrame(() => drawer.classList.remove("-translate-x-full"));
+    }
+    function closeNav() {
+      drawer.classList.add("-translate-x-full");
+      setTimeout(() => overlay.classList.add("hidden"), 200);
+    }
+
+    openBtn?.addEventListener("click", openNav);
+    closeBtn?.addEventListener("click", closeNav);
+    backdrop?.addEventListener("click", closeNav);
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !overlay.classList.contains("hidden")) closeNav();
+    });
+  </script>
+
+</body>
+</html>

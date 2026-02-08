@@ -1,0 +1,9 @@
+﻿venv/
+.env
+__pycache__/
+static/uploads/
+app.db
+.idea/
+.vscode/
+crochet_app.db
+instance/

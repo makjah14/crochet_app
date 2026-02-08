@@ -1,0 +1,11 @@
+{
+  "ch":  { "label": "chain",            "abbr": "ch",   "threshold": 0.15, "nms_min_dist": 4 },
+  "slst":{"label": "slip stitch",       "abbr": "sl st","threshold": 0.15, "nms_min_dist": 6 },
+  "sc":  { "label": "single crochet",   "abbr": "sc",   "threshold": 0.15, "nms_min_dist": 6 },
+  "hdc": { "label": "half double",      "abbr": "hdc",  "threshold": 0.15, "nms_min_dist": 6 },
+  "dc":  { "label": "double crochet",   "abbr": "dc",   "threshold": 0.18, "nms_min_dist": 8 },
+  "tr":  { "label": "treble crochet",   "abbr": "tr",   "threshold": 0.18, "nms_min_dist": 8 },
+  "corner": { "label": "corner marker", "abbr": "corner","threshold": 0.2, "nms_min_dist": 10 },
+  "arrow": { "label": "arrow",          "abbr": "→",    "threshold": 0.15, "nms_min_dist": 10 },
+  "roundnum": { "label": "round label", "abbr": "R",    "threshold": 0.15, "nms_min_dist": 10 }
+}

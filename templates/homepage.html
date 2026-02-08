@@ -1,0 +1,495 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>QOCET · Home</title>
+
+  <!-- Tailwind CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Fredoka font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+  <style>
+    :root{
+      --bg-cream:#FDF6EC;
+      --bg-green:#D4F6B4;
+      --bg-pink:#F8DFFF;
+      --text-dark:#4B4B4B;
+      --bg-purple:#E9C7FF;
+      --card-green:#BFF48A;
+    }
+    body{
+      font-family:'Fredoka',system-ui,Arial;
+      background:var(--bg-cream);
+      color:var(--text-dark);
+    }
+
+    /* cute big headings like your image */
+    .bubble-title{
+      letter-spacing: .35em;
+      text-transform: uppercase;
+      font-weight: 900;
+      color: #111;
+      text-shadow: 0 1px 0 rgba(0,0,0,.04);
+    }
+
+    /* “guide cards” like the image */
+    .guide-card{
+      background: var(--card-green);
+      border-radius: 42px;
+      border: 6px solid rgba(255,255,255,.85);
+      box-shadow: 0 12px 30px rgba(0,0,0,.06);
+      position: relative;
+      overflow: hidden;
+    }
+    .guide-card::before{
+      content:"";
+      position:absolute;
+      inset:14px;
+      border-radius: 34px;
+      border: 4px solid rgba(255,255,255,.65);
+      pointer-events:none;
+    }
+    .guide-card .card-inner{
+      padding: 28px;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* small circle image holder */
+    .circle-img{
+      width: 124px;
+      height: 124px;
+      border-radius: 999px;
+      background: rgba(255,255,255,.8);
+      border: 4px solid rgba(255,255,255,.95);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      overflow:hidden;
+      box-shadow: 0 10px 18px rgba(0,0,0,.06);
+    }
+    .circle-img img{
+      width:100%;
+      height:100%;
+      object-fit:cover;
+      display:block;
+    }
+
+    /* bottom scallops inside card like screenshot */
+    .card-scallops{
+      position:absolute;
+      left:0; right:0; bottom:-1px;
+      height:54px;
+      background:
+        radial-gradient(circle at 26px 0px, transparent 25px, var(--bg-pink) 26px) repeat-x;
+      background-size: 52px 52px;
+      opacity: .95;
+      pointer-events:none;
+    }
+  </style>
+</head>
+
+<body class="min-h-screen flex flex-col">
+
+  <!-- HEADER -->
+  <header class="sticky top-0 z-20 bg-[var(--bg-cream)]/90 backdrop-blur shadow-sm">
+    <div class="max-w-5xl mx-auto px-4 py-4 flex items-center justify-between">
+
+      <div class="flex items-center gap-3">
+        <button id="openSidenav"
+          class="inline-flex items-center justify-center w-10 h-10 rounded-xl hover:bg-black/5 active:scale-95 transition"
+          aria-label="Open menu" type="button">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
+
+        <a href="{{ url_for('homepage') }}" class="inline-block group">
+          <div class="text-2xl font-bold tracking-tight cursor-pointer transition-transform duration-200 group-hover:scale-105">
+            <span class="text-pink-300">Q</span>
+            <span class="text-[var(--bg-pink)]">O</span>
+            <span class="text-sky-300">C</span>
+            <span class="text-[var(--bg-pink)]">E</span>
+            <span class="text-[var(--bg-green)]">T</span>
+          </div>
+        </a>
+      </div>
+
+      <a href="{{ url_for('profile') }}">
+        <img
+          src="{% if current_user.is_authenticated and current_user.profile_pic %}{{ url_for('static', filename=current_user.profile_pic) }}{% else %}{{ url_for('static', filename='img/profile.png') }}{% endif %}"
+          alt="Profile"
+          class="w-9 h-9 rounded-full object-cover border-2 border-white shadow-sm"
+        />
+      </a>
+
+    </div>
+  </header>
+
+  <!-- SIDENAV OVERLAY -->
+  <div id="sidenavOverlay" class="fixed inset-0 z-40 hidden">
+    <div id="sidenavBackdrop" class="absolute inset-0 bg-black/40"></div>
+
+    <aside
+      id="sidenav"
+      class="absolute left-0 top-0 h-full w-72 bg-white/95 backdrop-blur shadow-2xl p-5 transform -translate-x-full transition-transform duration-200"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Side navigation"
+    >
+      <div class="flex items-center justify-between mb-6">
+        <div class="font-extrabold text-lg">Menu</div>
+        <button id="closeSidenav" class="w-9 h-9 rounded-xl hover:bg-black/5 transition" aria-label="Close menu" type="button">✕</button>
+      </div>
+
+      <nav class="flex flex-col gap-2 text-sm">
+        <a href="{{ url_for('homepage') }}" class="px-3 py-2 rounded-xl hover:bg-black/5">Home</a>
+        <a href="{{ url_for('patterntranslator') }}" class="px-3 py-2 rounded-xl hover:bg-black/5">Pattern Translator</a>
+        <a href="{{ url_for('tutorials') }}" class="px-3 py-2 rounded-xl hover:bg-black/5">Crochet Tutorials</a>
+        <a href="{{ url_for('forum') }}" class="px-3 py-2 rounded-xl hover:bg-black/5">Forum</a>
+      </nav>
+
+      <div class="mt-6 pt-4 border-t border-black/10 text-xs text-gray-500">
+        Press <span class="font-semibold">Esc</span> to close.
+      </div>
+    </aside>
+  </div>
+
+  <!-- MAIN -->
+  <main class="flex-1">
+    <div class="max-w-6xl mx-auto px-4 py-10">
+
+      <!-- Title -->
+      <div class="text-center mb-8">
+        <h1 class="bubble-title text-3xl sm:text-4xl">CROCHET GUIDES</h1>
+      </div>
+
+      <div class="grid grid-cols-1 gap-8">
+
+        <!-- CARD 1: STITCH PATTERN -->
+        <div class="guide-card block">
+          <div class="card-inner">
+            <div class="text-center">
+              <div class="text-white font-black text-2xl sm:text-3xl tracking-[0.35em]">STITCH PATTERN</div>
+            </div>
+
+            <div class="mt-8 flex items-center justify-center">
+              <span class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/70 border border-white/80 text-sm font-bold">
+                Click a stitch to play video
+              </span>
+            </div>
+
+            <div class="mt-8 grid grid-cols-2 sm:grid-cols-3 gap-6 place-items-center">
+
+              <!-- Chain -->
+              <button type="button" class="flex flex-col items-center gap-2 group"
+                data-video="{{ url_for('static', filename='videos/chain.mp4') }}"
+                data-title="Chain (Ch)"
+                onclick="openVideo(this)">
+                <div class="circle-img relative">
+                  <img src="{{ url_for('static', filename='img/stitch_chain.jpg') }}" alt="Chain"
+                       onerror="this.remove(); this.parentElement.innerHTML='<div class=&quot;text-sm font-bold text-gray-600&quot;>CH</div>';">
+
+                  <div class="absolute inset-0 grid place-items-center bg-black/0 group-hover:bg-black/20 transition">
+                    <div class="w-10 h-10 rounded-full bg-white/85 grid place-items-center shadow group-hover:scale-105 transition">▶</div>
+                  </div>
+                </div>
+                <div class="text-sm font-semibold text-gray-800">Chain</div>
+              </button>
+
+              <!-- Single Crochet -->
+              <button type="button" class="flex flex-col items-center gap-2 group"
+                data-video="{{ url_for('static', filename='videos/single_crochet.mp4') }}"
+                data-title="Single Crochet (SC)"
+                onclick="openVideo(this)">
+                <div class="circle-img relative">
+                  <img src="{{ url_for('static', filename='img/stitch_sc.jpg') }}" alt="Single crochet"
+                       onerror="this.remove(); this.parentElement.innerHTML='<div class=&quot;text-sm font-bold text-gray-600&quot;>SC</div>';">
+
+                  <div class="absolute inset-0 grid place-items-center bg-black/0 group-hover:bg-black/20 transition">
+                    <div class="w-10 h-10 rounded-full bg-white/85 grid place-items-center shadow group-hover:scale-105 transition">▶</div>
+                  </div>
+                </div>
+                <div class="text-sm font-semibold text-gray-800">Single Crochet</div>
+              </button>
+
+              <!-- Half Double -->
+              <button type="button" class="flex flex-col items-center gap-2 group"
+                data-video="{{ url_for('static', filename='videos/half_double_crochet.mp4') }}"
+                data-title="Half Double Crochet (HDC)"
+                onclick="openVideo(this)">
+                <div class="circle-img relative">
+                  <img src="{{ url_for('static', filename='img/stitch_hdc.jpg') }}" alt="Half double crochet"
+                       onerror="this.remove(); this.parentElement.innerHTML='<div class=&quot;text-sm font-bold text-gray-600&quot;>HDC</div>';">
+
+                  <div class="absolute inset-0 grid place-items-center bg-black/0 group-hover:bg-black/20 transition">
+                    <div class="w-10 h-10 rounded-full bg-white/85 grid place-items-center shadow group-hover:scale-105 transition">▶</div>
+                  </div>
+                </div>
+                <div class="text-sm font-semibold text-gray-800">Half Double</div>
+              </button>
+
+              <!-- Double Crochet -->
+              <button type="button" class="flex flex-col items-center gap-2 group"
+                data-video="{{ url_for('static', filename='videos/double_crochet.mp4') }}"
+                data-title="Double Crochet (DC)"
+                onclick="openVideo(this)">
+                <div class="circle-img relative">
+                  <img src="{{ url_for('static', filename='img/stitch_dc.jpg') }}" alt="Double crochet"
+                       onerror="this.remove(); this.parentElement.innerHTML='<div class=&quot;text-sm font-bold text-gray-600&quot;>DC</div>';">
+
+                  <div class="absolute inset-0 grid place-items-center bg-black/0 group-hover:bg-black/20 transition">
+                    <div class="w-10 h-10 rounded-full bg-white/85 grid place-items-center shadow group-hover:scale-105 transition">▶</div>
+                  </div>
+                </div>
+                <div class="text-sm font-semibold text-gray-800">Double Crochet</div>
+              </button>
+
+              <!-- Treble Crochet -->
+              <button type="button" class="flex flex-col items-center gap-2 group"
+                data-video="{{ url_for('static', filename='videos/treble_crochet.mp4') }}"
+                data-title="Treble Crochet (TR)"
+                onclick="openVideo(this)">
+                <div class="circle-img relative">
+                  <img src="{{ url_for('static', filename='img/stitch_tr.jpg') }}" alt="Treble crochet"
+                       onerror="this.remove(); this.parentElement.innerHTML='<div class=&quot;text-sm font-bold text-gray-600&quot;>TR</div>';">
+
+                  <div class="absolute inset-0 grid place-items-center bg-black/0 group-hover:bg-black/20 transition">
+                    <div class="w-10 h-10 rounded-full bg-white/85 grid place-items-center shadow group-hover:scale-105 transition">▶</div>
+                  </div>
+                </div>
+                <div class="text-sm font-semibold text-gray-800">Treble Crochet</div>
+              </button>
+
+              <!-- Magic Ring -->
+              <button type="button" class="flex flex-col items-center gap-2 group"
+                data-video="{{ url_for('static', filename='videos/magic_ring.mp4') }}"
+                data-title="Magic Ring (MR)"
+                onclick="openVideo(this)">
+                <div class="circle-img relative">
+                  <img src="{{ url_for('static', filename='img/stitch_mr.jpg') }}" alt="Magic ring"
+                       onerror="this.remove(); this.parentElement.innerHTML='<div class=&quot;text-sm font-bold text-gray-600&quot;>MR</div>';">
+
+                  <div class="absolute inset-0 grid place-items-center bg-black/0 group-hover:bg-black/20 transition">
+                    <div class="w-10 h-10 rounded-full bg-white/85 grid place-items-center shadow group-hover:scale-105 transition">▶</div>
+                  </div>
+                </div>
+                <div class="text-sm font-semibold text-gray-800">Magic Ring</div>
+              </button>
+
+              <!-- Slip Stitch -->
+              <button type="button" class="flex flex-col items-center gap-2 group"
+                data-video="{{ url_for('static', filename='videos/slip_stitch.mp4') }}"
+                data-title="Slip Stitch (SS)"
+                onclick="openVideo(this)">
+                <div class="circle-img relative">
+                  <img src="{{ url_for('static', filename='img/stitch_ss.jpg') }}" alt="Slip Stitch"
+                       onerror="this.remove(); this.parentElement.innerHTML='<div class=&quot;text-sm font-bold text-gray-600&quot;>SS</div>';">
+
+                  <div class="absolute inset-0 grid place-items-center bg-black/0 group-hover:bg-black/20 transition">
+                    <div class="w-10 h-10 rounded-full bg-white/85 grid place-items-center shadow group-hover:scale-105 transition">▶</div>
+                  </div>
+                </div>
+                <div class="text-sm font-semibold text-gray-800">Slip Stitch</div>
+              </button>
+
+              <!-- spacer -->
+              <div class="hidden sm:flex flex-col items-center gap-2 opacity-0 select-none">
+                <div class="circle-img"></div>
+                <div class="text-sm font-semibold">.</div>
+              </div>
+
+            </div>
+          </div>
+          <div class="card-scallops"></div>
+        </div>
+
+        <!-- CARD 2: TYPE OF YARNS -->
+        <div class="guide-card block">
+          <div class="card-inner">
+
+            <div class="text-center mb-8">
+              <div class="text-white font-black text-2xl sm:text-3xl tracking-[0.35em]">
+                TYPE OF YARNS
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8 items-start">
+
+              <!-- Animals -->
+              <div class="flex gap-4 items-start">
+                <div class="circle-img shrink-0">
+                  <img src="{{ url_for('static', filename='img/natural.png') }}" alt="Animal yarn"
+                       onerror="this.remove(); this.parentElement.innerHTML='<div class=&quot;text-sm font-bold text-gray-600&quot;>🐑</div>';">
+                </div>
+                <div>
+                  <div class="text-lg font-black text-gray-900">Animals</div>
+                  <div class="mt-2 text-sm text-gray-900/90">
+                    <div class="font-bold">Commonly used</div>
+                    <ul class="list-disc ml-5">
+                      <li>Wool</li>
+                      <li>Cotton</li>
+                      <li>Silk</li>
+                      <li>Linen</li>
+                    </ul>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Synthetic -->
+              <div class="flex gap-4 items-start">
+                <div class="circle-img shrink-0">
+                  <img src="{{ url_for('static', filename='img/synthetic.png') }}" alt="Synthetic yarn"
+                       onerror="this.remove(); this.parentElement.innerHTML='<div class=&quot;text-sm font-bold text-gray-600&quot;>📦</div>';">
+                </div>
+                <div>
+                  <div class="text-lg font-black text-gray-900">Synthetic</div>
+                  <div class="mt-2 text-sm text-gray-900/90">
+                    <div class="font-bold">Commonly used</div>
+                    <ul class="list-disc ml-5">
+                      <li>Acrylic</li>
+                      <li>Polyester</li>
+                      <li>Nylon</li>
+                    </ul>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Blends -->
+              <div class="flex gap-4 items-start">
+                <div class="circle-img shrink-0">
+                  <img src="{{ url_for('static', filename='img/blends.png') }}" alt="Blends yarn"
+                       onerror="this.remove(); this.parentElement.innerHTML='<div class=&quot;text-sm font-bold text-gray-600&quot;>♻️</div>';">
+                </div>
+                <div>
+                  <div class="text-lg font-black text-gray-900">Blends</div>
+                  <div class="mt-2 text-sm text-gray-900/90">
+                    <div class="font-bold">Commonly used</div>
+                    <ul class="list-disc ml-5">
+                      <li>Cotton–Poly</li>
+                      <li>Wool–Acrylic</li>
+                    </ul>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+
+          </div>
+          <div class="card-scallops"></div>
+        </div>
+
+      </div>
+
+      <!-- Quick actions row -->
+      <div class="mt-10 grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <a href="{{ url_for('patterntranslator') }}" class="bg-white/80 border-4 border-[var(--bg-pink)] rounded-3xl p-5 text-center shadow-sm hover:scale-[1.01] transition">
+          <div class="text-2xl">✨</div>
+          <div class="font-black mt-1">Pattern Translator</div>
+          <div class="text-xs text-gray-600 mt-1">Upload chart → get written pattern</div>
+        </a>
+
+        <a href="{{ url_for('tutorials') }}" class="bg-white/80 border-4 border-[var(--bg-pink)] rounded-3xl p-5 text-center shadow-sm hover:scale-[1.01] transition">
+          <div class="text-2xl">🎥</div>
+          <div class="font-black mt-1">Tutorials</div>
+          <div class="text-xs text-gray-600 mt-1">Short lessons & beginner steps</div>
+        </a>
+
+        <a href="{{ url_for('forum') }}" class="bg-white/80 border-4 border-[var(--bg-pink)] rounded-3xl p-5 text-center shadow-sm hover:scale-[1.01] transition">
+          <div class="text-2xl">💬</div>
+          <div class="font-black mt-1">Forum</div>
+          <div class="text-xs text-gray-600 mt-1">Ask & share patterns with others</div>
+        </a>
+      </div>
+
+    </div>
+  </main>
+
+  <footer class="py-5 text-center text-[11px] text-gray-600">
+    QOCET · Home
+  </footer>
+
+  <!-- VIDEO MODAL -->
+  <div id="videoModal" class="fixed inset-0 z-50 hidden">
+    <div class="absolute inset-0 bg-black/50" onclick="closeVideo()"></div>
+
+    <div class="relative mx-auto mt-16 w-[92%] max-w-2xl bg-white rounded-3xl border-4 border-[var(--bg-pink)] shadow-2xl overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-black/10">
+        <div id="videoTitle" class="font-black text-lg text-gray-900">Video</div>
+        <button onclick="closeVideo()" class="w-10 h-10 rounded-xl hover:bg-black/5">✕</button>
+      </div>
+
+      <div class="p-4">
+        <video id="videoPlayer" class="w-full rounded-2xl bg-black" controls playsinline>
+          <source id="videoSource" src="" type="video/mp4">
+          Your browser does not support the video tag.
+        </video>
+
+        <div class="text-xs text-gray-500 mt-2">
+          Tip: Open <span class="font-semibold">/static/videos/chain.mp4</span> in a new tab to confirm your file path is correct.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sidenav JS -->
+  <script>
+    const openBtn = document.getElementById("openSidenav");
+    const closeBtn = document.getElementById("closeSidenav");
+    const overlay = document.getElementById("sidenavOverlay");
+    const drawer = document.getElementById("sidenav");
+    const backdrop = document.getElementById("sidenavBackdrop");
+
+    function openNav() {
+      overlay.classList.remove("hidden");
+      requestAnimationFrame(() => drawer.classList.remove("-translate-x-full"));
+    }
+    function closeNav() {
+      drawer.classList.add("-translate-x-full");
+      setTimeout(() => overlay.classList.add("hidden"), 200);
+    }
+
+    openBtn?.addEventListener("click", openNav);
+    closeBtn?.addEventListener("click", closeNav);
+    backdrop?.addEventListener("click", closeNav);
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !overlay.classList.contains("hidden")) closeNav();
+    });
+  </script>
+
+  <!-- Video JS -->
+  <script>
+    function openVideo(btn){
+      const src = btn.getAttribute("data-video");
+      const title = btn.getAttribute("data-title") || "Video";
+
+      console.log("VIDEO SRC:", src); // debug
+
+      const modal = document.getElementById("videoModal");
+      const player = document.getElementById("videoPlayer");
+      const source = document.getElementById("videoSource");
+      const titleEl = document.getElementById("videoTitle");
+
+      titleEl.textContent = title;
+
+      source.src = src;
+      player.load();
+
+      modal.classList.remove("hidden");
+      player.play().catch(()=>{});
+    }
+
+    function closeVideo(){
+      const modal = document.getElementById("videoModal");
+      const player = document.getElementById("videoPlayer");
+      player.pause();
+      modal.classList.add("hidden");
+    }
+  </script>
+
+</body>
+</html>

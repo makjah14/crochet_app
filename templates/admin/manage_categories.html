@@ -1,0 +1,388 @@
+<!-- templates/admin/manage_categories.html -->
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>QOCET · Manage Categories</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+  <style>
+    :root{
+      --bg-cream:#FDF6EC;
+      --bg-green:#D4F6B4;
+      --bg-pink:#F8DFFF;
+      --text-dark:#4B4B4B;
+      --bg-purple:#E9C7FF;
+      --card-green:#BFF48A;
+    }
+    body{
+      font-family:'Fredoka',system-ui,Arial;
+      background:var(--bg-cream);
+      color:var(--text-dark);
+    }
+    .bubble-title{
+      letter-spacing: .35em;
+      text-transform: uppercase;
+      font-weight: 900;
+      color: #111;
+      text-shadow: 0 1px 0 rgba(0,0,0,.04);
+    }
+    .guide-card{
+      background: var(--card-green);
+      border-radius: 42px;
+      border: 6px solid rgba(255,255,255,.85);
+      box-shadow: 0 12px 30px rgba(0,0,0,.06);
+      position: relative;
+      overflow: hidden;
+    }
+    .guide-card::before{
+      content:"";
+      position:absolute;
+      inset:14px;
+      border-radius: 34px;
+      border: 4px solid rgba(255,255,255,.65);
+      pointer-events:none;
+    }
+    .guide-card .card-inner{
+      padding: 28px;
+      position: relative;
+      z-index: 1;
+    }
+    .pill{
+      background: rgba(255,255,255,.75);
+      border: 2px solid rgba(255,255,255,.9);
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-weight: 900;
+    }
+    .input{
+      width:100%;
+      background: rgba(255,255,255,.85);
+      border: 2px solid rgba(255,255,255,.9);
+      border-radius: 18px;
+      padding: 10px 14px;
+      outline: none;
+    }
+    textarea.input{ resize: vertical; }
+    .btn{
+      border-radius: 999px;
+      padding: 10px 16px;
+      font-weight: 900;
+      border: 3px solid rgba(255,255,255,.9);
+      background: rgba(255,255,255,.75);
+      transition: transform .12s ease;
+      white-space: nowrap;
+    }
+    .btn:hover{ transform: scale(1.01); }
+    .btn-pink{ background: rgba(248,180,198,.95); color:#fff; border:none; }
+    .btn-green{ background: rgba(212,246,180,.95); }
+    .softbox{
+      background: rgba(255,255,255,.70);
+      border: 4px solid rgba(255,255,255,.85);
+      border-radius: 28px;
+      padding: 16px;
+    }
+    .tag{
+      display:inline-flex;
+      align-items:center;
+      gap:6px;
+      padding:6px 10px;
+      border-radius:999px;
+      border:2px solid rgba(255,255,255,.9);
+      background: rgba(255,255,255,.75);
+      font-weight: 900;
+      font-size: 12px;
+    }
+    .hint{
+      font-size: 12px;
+      font-weight: 800;
+      color: rgba(17,17,17,.65);
+    }
+  </style>
+</head>
+
+<body class="min-h-screen flex flex-col">
+
+  <!-- HEADER -->
+  <header class="sticky top-0 z-20 bg-[var(--bg-cream)]/90 backdrop-blur shadow-sm">
+    <div class="max-w-5xl mx-auto px-4 py-4 flex items-center justify-between">
+
+      <div class="flex items-center gap-3">
+        <button id="openSidenav"
+          class="inline-flex items-center justify-center w-10 h-10 rounded-xl hover:bg-black/5 active:scale-95 transition"
+          aria-label="Open menu" type="button">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
+
+        <a href="{{ url_for('homepage') }}" class="inline-block group">
+          <div class="text-2xl font-bold tracking-tight cursor-pointer transition-transform duration-200 group-hover:scale-105">
+            <span class="text-pink-300">Q</span>
+            <span class="text-[var(--bg-pink)]">O</span>
+            <span class="text-sky-300">C</span>
+            <span class="text-[var(--bg-pink)]">E</span>
+            <span class="text-[var(--bg-green)]">T</span>
+          </div>
+        </a>
+      </div>
+
+      <a href="{{ url_for('admin_profile') }}">
+        <img
+          src="{% if current_user.profile_pic %}{{ url_for('static', filename=current_user.profile_pic) }}{% else %}{{ url_for('static', filename='img/profile.png') }}{% endif %}"
+          alt="Profile"
+          class="w-9 h-9 rounded-full object-cover border-2 border-white shadow-sm"
+        />
+      </a>
+    </div>
+  </header>
+
+  <!-- SIDENAV -->
+  <div id="sidenavOverlay" class="fixed inset-0 z-40 hidden">
+    <div id="sidenavBackdrop" class="absolute inset-0 bg-black/40"></div>
+
+    <aside id="sidenav"
+      class="absolute left-0 top-0 h-full w-72 bg-white/95 backdrop-blur shadow-2xl p-5 transform -translate-x-full transition-transform duration-200"
+      role="dialog" aria-modal="true" aria-label="Side navigation">
+
+      <div class="flex items-center justify-between mb-6">
+        <div class="font-extrabold text-lg">Admin Menu</div>
+        <button id="closeSidenav" class="w-9 h-9 rounded-xl hover:bg-black/5 transition" aria-label="Close menu" type="button">✕</button>
+      </div>
+
+      <nav class="flex flex-col gap-2 text-sm">
+        <a href="{{ url_for('admin_profile') }}" class="px-3 py-2 rounded-xl hover:bg-black/5">Admin Profile</a>
+        <a href="{{ url_for('admin_manage_tutorials') }}" class="px-3 py-2 rounded-xl hover:bg-black/5">Manage Tutorials</a>
+        <a href="{{ url_for('admin_manage_forum') }}" class="px-3 py-2 rounded-xl hover:bg-black/5">Manage Forum</a>
+
+        <!-- active -->
+        <a href="{{ url_for('admin_manage_categories') }}" class="px-3 py-2 rounded-xl bg-black/5">Manage Categories</a>
+
+        <div class="h-px bg-black/10 my-2"></div>
+      </nav>
+
+      <div class="mt-6 text-xs text-gray-600">
+        Press <span class="font-semibold">Esc</span> to close.
+      </div>
+    </aside>
+  </div>
+
+  <!-- MAIN -->
+  <main class="flex-1">
+    <div class="max-w-5xl mx-auto px-4 py-10">
+
+      <div class="text-center mb-8">
+        <h1 class="bubble-title text-3xl sm:text-4xl">MANAGE CATEGORIES</h1>
+        <div class="mt-3 inline-flex items-center gap-2 pill">
+          <span>Hi Admin</span>
+          <span class="text-gray-900">{{ current_user.name or "Admin" }}</span>
+        </div>
+      </div>
+
+      <!-- Flash messages -->
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <div class="space-y-2 mb-6">
+            {% for category, message in messages %}
+              <div class="px-4 py-3 rounded-2xl border-4 border-white/80 bg-white/70 font-bold">
+                {{ message }}
+              </div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+
+      <!-- ADD CATEGORY -->
+      <section class="guide-card mb-8">
+        <div class="card-inner">
+          <div class="text-center">
+            <div class="text-white font-black text-2xl sm:text-3xl tracking-[0.35em]">ADD NEW</div>
+          </div>
+
+          <form action="{{ url_for('admin_create_category') }}" method="POST" class="mt-8 space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <div class="font-black mb-1">Category Name</div>
+                <input class="input" name="name" required placeholder="e.g., Amigurumi">
+              </div>
+
+              <div>
+                <div class="font-black mb-1">Description (optional)</div>
+                <input class="input" name="description" placeholder="Short description…">
+              </div>
+            </div>
+
+            <div class="flex justify-end gap-2">
+              <button class="btn btn-pink" type="submit">➕ Create Category</button>
+            </div>
+          </form>
+
+        </div>
+      </section>
+
+      <!-- CATEGORY LIST -->
+      <section class="guide-card">
+        <div class="card-inner">
+          <div class="text-center">
+            <div class="text-white font-black text-2xl sm:text-3xl tracking-[0.35em]">CATEGORIES</div>
+          </div>
+
+          <div class="mt-6 space-y-3">
+            {% if categories and categories|length > 0 %}
+              {% for c in categories %}
+                {% set cat_tuts = tutorials_by_category.get(c.id, []) %}
+
+                <details class="softbox">
+                  <summary class="cursor-pointer select-none flex items-center justify-between gap-3">
+                    <div class="min-w-0">
+                      <div class="font-black text-gray-900 truncate">{{ c.name }}</div>
+                      {% if c.description %}
+                        <div class="text-xs font-black text-gray-700/70 mt-1">{{ c.description }}</div>
+                      {% endif %}
+                    </div>
+
+                    <div class="flex items-center gap-2">
+                      <span class="tag">{{ cat_tuts|length }} tutorials</span>
+                      <span class="tag">ID {{ c.id }}</span>
+                    </div>
+                  </summary>
+
+                  <!-- ACTIONS -->
+                  <div class="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4">
+
+                    <!-- EDIT CATEGORY -->
+                    <div class="softbox">
+                      <div class="font-black mb-2">✏️ Edit Category</div>
+
+                      <form action="{{ url_for('admin_edit_category', cat_id=c.id) }}" method="POST" class="space-y-3">
+                        <div>
+                          <div class="font-black text-sm mb-1">Name</div>
+                          <input class="input" name="name" value="{{ c.name }}" required>
+                        </div>
+
+                        <div>
+                          <div class="font-black text-sm mb-1">Description</div>
+                          <input class="input" name="description" value="{{ c.description or '' }}">
+                        </div>
+
+                        <button class="btn btn-green text-sm" type="submit">💾 Save Changes</button>
+                      </form>
+                    </div>
+
+                    <!-- DELETE CATEGORY -->
+                    <div class="softbox">
+                      <div class="font-black mb-2">🗑 Delete Category</div>
+                      <p class="text-xs font-black text-gray-700/70 mb-3">
+                        Category can only be deleted if it has no tutorials and no forum posts.
+                      </p>
+
+                      <form action="{{ url_for('admin_delete_category', cat_id=c.id) }}"
+                            method="POST"
+                            onsubmit="return confirm('Delete this category permanently?');">
+                        <button class="btn btn-pink text-sm" type="submit">Delete Category</button>
+                      </form>
+                    </div>
+
+                  </div>
+
+                  <!-- TUTORIALS UNDER CATEGORY -->
+                  <div class="mt-5 space-y-2">
+                    {% if cat_tuts %}
+                      {% for t in cat_tuts %}
+                        <div class="softbox">
+                          <div class="flex items-start justify-between gap-3">
+                            <div class="min-w-0">
+                              <div class="font-black text-gray-900 truncate">{{ t.title }}</div>
+                              <div class="text-xs font-black text-gray-700/70 mt-1">
+                                {% if t.level %}Level: {{ t.level }} · {% endif %}
+                                {{ t.created_at.strftime('%Y-%m-%d %H:%M') if t.created_at else '' }}
+                              </div>
+
+                              {% if t.tags %}
+                                <div class="mt-2 flex flex-wrap gap-2">
+                                  {% for tag in t.tags.split(',') %}
+                                    {% set clean = tag.strip() %}
+                                    {% if clean %}
+                                      <span class="tag">{{ clean }}</span>
+                                    {% endif %}
+                                  {% endfor %}
+                                </div>
+                              {% endif %}
+                            </div>
+
+                            <div class="flex flex-col gap-2">
+                              <a class="btn btn-green text-xs"
+                                 href="{{ t.youtube_url }}" target="_blank" rel="noopener">
+                                ▶ Open
+                              </a>
+                              <a class="btn text-xs" href="{{ url_for('admin_manage_tutorials') }}">
+                                Manage
+                              </a>
+                            </div>
+                          </div>
+                        </div>
+                      {% endfor %}
+                    {% else %}
+                      <div class="softbox text-center font-black">
+                        No tutorials in this category yet 🌸
+                      </div>
+                    {% endif %}
+                  </div>
+
+                </details>
+              {% endfor %}
+
+
+            {% else %}
+              <div class="softbox text-center font-black">
+                No categories yet 🌸 Add your first category above!
+              </div>
+            {% endif %}
+          </div>
+
+          <div class="mt-6 hint">
+            Tip: Categories help users find tutorials faster. Keep names simple (e.g., “Basics”, “Amigurumi”, “Granny Square”).
+          </div>
+
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <footer class="py-5 text-center text-[11px] text-gray-600">
+    QOCET · Manage Categories
+  </footer>
+
+  <script>
+    // Sidenav
+    const openBtn = document.getElementById("openSidenav");
+    const closeBtn = document.getElementById("closeSidenav");
+    const overlay = document.getElementById("sidenavOverlay");
+    const drawer = document.getElementById("sidenav");
+    const backdrop = document.getElementById("sidenavBackdrop");
+
+    function openNav() {
+      overlay.classList.remove("hidden");
+      requestAnimationFrame(() => drawer.classList.remove("-translate-x-full"));
+    }
+    function closeNav() {
+      drawer.classList.add("-translate-x-full");
+      setTimeout(() => overlay.classList.add("hidden"), 200);
+    }
+
+    openBtn?.addEventListener("click", openNav);
+    closeBtn?.addEventListener("click", closeNav);
+    backdrop?.addEventListener("click", closeNav);
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !overlay.classList.contains("hidden")) closeNav();
+    });
+  </script>
+
+</body>
+</html>

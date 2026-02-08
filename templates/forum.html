@@ -1,0 +1,510 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>QOCET · Forum</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+  <style>
+    :root{
+      --bg-cream:#FDF6EC;
+      --bg-green:#D4F6B4;
+      --bg-pink:#F8DFFF;
+      --text-dark:#4B4B4B;
+      --bg-purple:#E9C7FF;
+      --card-green:#BFF48A;
+    }
+    body{
+      font-family:'Fredoka',system-ui,Arial;
+      background:var(--bg-cream);
+      color:var(--text-dark);
+    }
+
+    .bubble-title{
+      letter-spacing: .35em;
+      text-transform: uppercase;
+      font-weight: 900;
+      color: #111;
+      text-shadow: 0 1px 0 rgba(0,0,0,.04);
+    }
+
+    .forum-card{
+      background: rgba(255,255,255,.70);
+      border-radius: 32px;
+      border: 5px solid rgba(255,255,255,.85);
+      box-shadow: 0 12px 30px rgba(0,0,0,.06);
+      position: relative;
+      overflow: hidden;
+    }
+    .forum-card::before{
+      content:"";
+      position:absolute;
+      inset:14px;
+      border-radius: 24px;
+      border: 3px solid rgba(255,255,255,.65);
+      pointer-events:none;
+    }
+    .forum-inner{ padding: 22px; position:relative; z-index:1; }
+
+    .pill{
+      background: rgba(255,255,255,.75);
+      border: 2px solid rgba(255,255,255,.9);
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-weight: 900;
+    }
+
+    .input, .select, textarea{
+      width:100%;
+      background: rgba(255,255,255,.85);
+      border: 2px solid rgba(255,255,255,.9);
+      border-radius: 18px;
+      padding: 10px 14px;
+      outline: none;
+    }
+
+    .btn{
+      border-radius: 999px;
+      padding: 10px 16px;
+      font-weight: 900;
+      border: 3px solid rgba(255,255,255,.9);
+      background: rgba(255,255,255,.75);
+      transition: transform .12s ease;
+      white-space: nowrap;
+    }
+    .btn:hover{ transform: scale(1.01); }
+    .btn-green{ background: rgba(212,246,180,.95); }
+    .btn-pink{ background: rgba(248,223,255,.95); }
+
+    .avatar{
+      width: 54px; height: 54px;
+      border-radius: 999px;
+      overflow:hidden;
+      border: 3px solid rgba(255,255,255,.95);
+      box-shadow: 0 8px 14px rgba(0,0,0,.06);
+      background: rgba(255,255,255,.85);
+      flex-shrink: 0;
+    }
+    .avatar img{ width:100%; height:100%; object-fit: cover; display:block; }
+
+    .fab{
+      position: fixed;
+      right: 22px;
+      bottom: 22px;
+      width: 58px;
+      height: 58px;
+      border-radius: 999px;
+      background: var(--bg-pink);
+      border: 5px solid rgba(255,255,255,.9);
+      box-shadow: 0 16px 40px rgba(0,0,0,.10);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      font-size: 22px;
+      font-weight: 900;
+      cursor: pointer;
+      z-index: 50;
+      transition: transform .12s ease;
+    }
+    .fab:hover{ transform: scale(1.02); }
+
+    /* Replies UI */
+    .reply-wrap{
+      margin-top: 14px;
+      background: rgba(255,255,255,.55);
+      border: 3px solid rgba(255,255,255,.85);
+      border-radius: 22px;
+      padding: 14px;
+    }
+    .reply-item{
+      background: rgba(255,255,255,.70);
+      border: 3px solid rgba(255,255,255,.85);
+      border-radius: 18px;
+      padding: 12px;
+    }
+    .reply-meta{
+      font-size: 12px;
+      font-weight: 900;
+      color: rgba(17,17,17,.60);
+      margin-bottom: 6px;
+    }
+  </style>
+</head>
+
+<body class="min-h-screen flex flex-col">
+
+  <!-- HEADER -->
+  <header class="sticky top-0 z-20 bg-[var(--bg-cream)]/90 backdrop-blur shadow-sm">
+    <div class="max-w-5xl mx-auto px-4 py-4 flex items-center justify-between">
+
+      <div class="flex items-center gap-3">
+        <button id="openSidenav"
+                class="inline-flex items-center justify-center w-10 h-10 rounded-xl hover:bg-black/5 active:scale-95 transition"
+                type="button" aria-label="Open menu">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
+
+        <a href="{{ url_for('homepage') }}" class="inline-block group">
+          <div class="text-2xl font-bold tracking-tight cursor-pointer transition-transform duration-200 group-hover:scale-105">
+            <span class="text-pink-300">Q</span>
+            <span class="text-[var(--bg-pink)]">O</span>
+            <span class="text-sky-300">C</span>
+            <span class="text-[var(--bg-pink)]">E</span>
+            <span class="text-[var(--bg-green)]">T</span>
+          </div>
+        </a>
+      </div>
+
+      <a href="{% if current_user.is_authenticated %}{{ url_for('profile') }}{% else %}{{ url_for('login') }}{% endif %}">
+        <img
+          src="{% if current_user.is_authenticated and current_user.profile_pic %}{{ url_for('static', filename=current_user.profile_pic) }}{% else %}{{ url_for('static', filename='img/profile.png') }}{% endif %}"
+          alt="Profile"
+          class="w-9 h-9 rounded-full object-cover border-2 border-white shadow-sm"
+        />
+      </a>
+    </div>
+  </header>
+
+  <!-- SIDENAV -->
+  <div id="sidenavOverlay" class="fixed inset-0 z-40 hidden">
+    <div id="sidenavBackdrop" class="absolute inset-0 bg-black/40"></div>
+
+    <aside id="sidenav"
+      class="absolute left-0 top-0 h-full w-72 bg-white/95 backdrop-blur shadow-2xl p-5 transform -translate-x-full transition-transform duration-200"
+      role="dialog" aria-modal="true">
+      <div class="flex items-center justify-between mb-6">
+        <div class="font-extrabold text-lg">Menu</div>
+        <button id="closeSidenav" class="w-9 h-9 rounded-xl hover:bg-black/5 transition" type="button" aria-label="Close menu">✕</button>
+      </div>
+
+      <nav class="flex flex-col gap-2 text-sm">
+        <a href="{{ url_for('homepage') }}" class="px-3 py-2 rounded-xl hover:bg-black/5">Home</a>
+        <a href="{{ url_for('patterntranslator') }}" class="px-3 py-2 rounded-xl hover:bg-black/5">Pattern Translator</a>
+        <a href="{{ url_for('tutorials') }}" class="px-3 py-2 rounded-xl hover:bg-black/5">Crochet Tutorials</a>
+        <a href="{{ url_for('forum') }}" class="px-3 py-2 rounded-xl hover:bg-black/5 font-extrabold">Forum</a>
+      </nav>
+
+      <div class="mt-6 pt-4 border-t border-black/10 text-xs text-gray-500">
+        Press <span class="font-semibold">Esc</span> to close.
+      </div>
+    </aside>
+  </div>
+
+  <main class="flex-1">
+    <div class="max-w-5xl mx-auto px-4 py-10">
+
+      <div class="text-center mb-6">
+        <h1 class="bubble-title text-3xl sm:text-4xl">FORUM & DISCUSSION</h1>
+      </div>
+
+      <!-- Search + category filter -->
+      <form method="GET" action="{{ url_for('forum') }}" class="mb-6">
+        <div class="forum-card">
+          <div class="forum-inner">
+            <div class="flex flex-col gap-3">
+
+              <div class="flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between">
+                <div class="pill">🔎 Find a post</div>
+                <div class="text-xs font-black text-gray-700/70">
+                  Search title, content, author · Filter by category
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <input class="input" name="q" value="{{ q or '' }}" placeholder="e.g. amigurumi, decrease, magic ring...">
+
+                <select class="select" name="cat">
+                  <option value="">All categories</option>
+                  {% for c in categories %}
+                    <option value="{{ c.id }}" {% if cat and cat|int == c.id %}selected{% endif %}>
+                      {{ c.name }}
+                    </option>
+                  {% endfor %}
+                </select>
+
+                <div class="flex gap-2">
+                  <button class="btn btn-green w-full" type="submit">Search</button>
+                  <a class="btn w-full" href="{{ url_for('forum') }}" style="background-color:#f8b4c6; color:#fff;">Reset</a>
+                </div>
+              </div>
+
+              {% if not current_user.is_authenticated %}
+                <div class="bg-white/70 border-2 border-white/90 rounded-2xl p-3 font-bold text-sm">
+                  You are viewing as <span class="font-black">Guest</span>. To post, please
+                  <a class="underline" href="{{ url_for('login') }}">login</a> ✨
+                </div>
+              {% endif %}
+
+            </div>
+          </div>
+        </div>
+      </form>
+
+      <!-- Flash -->
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <div class="space-y-2 mb-6">
+            {% for category, message in messages %}
+              <div class="px-4 py-3 rounded-2xl border-4 border-white/80 bg-white/70 font-black">
+                {{ message }}
+              </div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+
+      <!-- Posts list -->
+      <div class="space-y-4">
+        {% if posts and posts|length > 0 %}
+          {% for p in posts %}
+            <div class="forum-card">
+              <div class="forum-inner">
+                <div class="flex gap-4 items-start">
+
+                  <div class="avatar">
+                    <img
+                      src="{% if p.user and p.user.profile_pic %}{{ url_for('static', filename=p.user.profile_pic) }}{% else %}{{ url_for('static', filename='img/profile.png') }}{% endif %}"
+                      alt="avatar"
+                    />
+                  </div>
+
+                  <div class="flex-1 min-w-0">
+                    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                      <div class="text-sm font-black text-gray-900">
+                        {{ (p.user.name if p.user else 'Anonymous') }}
+                        <span class="text-gray-700/70 text-xs font-bold">
+                          · {{ p.created_at.strftime('%Y-%m-%d %H:%M') if p.created_at else '' }}
+                        </span>
+                      </div>
+
+                      <div class="flex gap-2 flex-wrap">
+                        {% if p.category %}
+                          <span class="pill text-xs">🏷️ {{ p.category.name }}</span>
+                        {% else %}
+                          <span class="pill text-xs">🏷️ Uncategorized</span>
+                        {% endif %}
+
+                        {% if current_user.is_authenticated and p.user_id == current_user.id %}
+                          <button type="button"
+                                  class="btn btn-pink text-xs"
+                                  onclick='openEditPost({{ p.id }}, {{ p.title|tojson }}, {{ p.content|tojson }}, {{ (p.category_id or "")|tojson }})'>
+                            ✏️ Edit
+                          </button>
+
+                          <form method="POST" action="{{ url_for('forum_delete', post_id=p.id) }}"
+                                onsubmit="return confirm('Delete this post?');">
+                            <button class="btn text-xs" type="submit" style="background-color:#f8b4c6; color:#fff; border:none;">Delete</button>
+                          </form>
+                        {% endif %}
+                      </div>
+                    </div>
+
+                    <div class="mt-2 text-lg font-black text-gray-900 break-words">
+                      {{ p.title }}
+                    </div>
+
+                    {# =========================
+                       OPTION A replies parsing
+                       We store replies inside p.content using a delimiter
+                       ========================= #}
+                    {% set raw = p.content or "" %}
+                    {% set parts = raw.split("\n\n---\n") %}
+                    {% set main_content = parts[0] %}
+                    {% set replies = parts[1:] %}
+
+                    <div class="mt-2 text-sm whitespace-pre-wrap text-gray-900/90 break-words">
+                      {{ main_content }}
+                    </div>
+
+                    {% if replies and replies|length > 0 %}
+                      <div class="reply-wrap">
+                        <div class="pill text-xs inline-flex mb-3">💬 Replies ({{ replies|length }})</div>
+                        <div class="space-y-2">
+                          {% for r in replies %}
+                            <div class="reply-item whitespace-pre-wrap break-words text-sm">
+                              {{ r.replace('---', '').strip() }}
+                            </div>
+                          {% endfor %}
+                        </div>
+                      </div>
+                    {% endif %}
+
+                    {# Reply form (everyone logged in can reply) #}
+                    {% if current_user.is_authenticated %}
+                      <form method="POST" action="{{ url_for('forum_reply', post_id=p.id) }}" class="mt-3">
+                        <div class="flex flex-col sm:flex-row gap-2">
+                          <input class="input" name="reply" required placeholder="Write a reply...">
+                          <button class="btn btn-green" type="submit">Reply</button>
+                        </div>
+                        <div class="text-xs font-black text-gray-700/70 mt-2">
+                          Tip: Be kind 🌸 Replies will appear under the post.
+                        </div>
+                      </form>
+                    {% endif %}
+
+                  </div>
+                </div>
+              </div>
+            </div>
+          {% endfor %}
+        {% else %}
+          <div class="forum-card">
+            <div class="forum-inner text-center font-black">
+              No posts found 🌸 Try another keyword or category.
+            </div>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </main>
+
+  <!-- New post button (logged in only) -->
+  {% if current_user.is_authenticated %}
+    <button class="fab" onclick="openNewPost()" title="Create new post">✍️</button>
+  {% endif %}
+
+  <!-- New Post Modal -->
+  {% if current_user.is_authenticated %}
+  <div id="newPostModal" class="fixed inset-0 z-50 hidden">
+    <div class="absolute inset-0 bg-black/40" onclick="closeNewPost()"></div>
+    <div class="relative max-w-xl mx-auto mt-20 px-4">
+      <div class="forum-card">
+        <div class="forum-inner">
+          <div class="flex items-center justify-between">
+            <div class="font-black text-lg">Create Post</div>
+            <button class="btn" type="button" onclick="closeNewPost()">✕</button>
+          </div>
+
+          <form class="mt-4 space-y-3" method="POST" action="{{ url_for('forum_new') }}">
+            <div>
+              <div class="font-black mb-1">Title</div>
+              <input class="input" name="title" maxlength="180" required placeholder="Ask crochet question...">
+            </div>
+
+            <div>
+              <div class="font-black mb-1">Content</div>
+              <textarea class="input" name="content" rows="6" required placeholder="Explain your problem or share tips..."></textarea>
+            </div>
+
+            <div>
+              <div class="font-black mb-1">Category</div>
+              <select class="select" name="category_id">
+                <option value="">Uncategorized</option>
+                {% for c in categories %}
+                  <option value="{{ c.id }}">{{ c.name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+
+            <div class="flex gap-2 justify-end pt-2">
+              <button class="btn" type="button" onclick="closeNewPost()">Cancel</button>
+              <button class="btn btn-green" type="submit">Post</button>
+            </div>
+          </form>
+
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit Post Modal -->
+  <div id="editPostModal" class="fixed inset-0 z-50 hidden">
+    <div class="absolute inset-0 bg-black/40" onclick="closeEditPost()"></div>
+    <div class="relative max-w-xl mx-auto mt-20 px-4">
+      <div class="forum-card">
+        <div class="forum-inner">
+          <div class="flex items-center justify-between">
+            <div class="font-black text-lg">Edit Post</div>
+            <button class="btn" type="button" onclick="closeEditPost()">✕</button>
+          </div>
+
+          <form id="editPostForm" class="mt-4 space-y-3" method="POST">
+            <div>
+              <div class="font-black mb-1">Title</div>
+              <input id="editTitle" class="input" name="title" maxlength="180" required>
+            </div>
+
+            <div>
+              <div class="font-black mb-1">Content</div>
+              <textarea id="editContent" class="input" name="content" rows="6" required></textarea>
+            </div>
+
+            <div>
+              <div class="font-black mb-1">Category</div>
+              <select id="editCategory" class="select" name="category_id">
+                <option value="">Uncategorized</option>
+                {% for c in categories %}
+                  <option value="{{ c.id }}">{{ c.name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+
+            <div class="flex gap-2 justify-end pt-2">
+              <button class="btn" type="button" onclick="closeEditPost()">Cancel</button>
+              <button class="btn btn-green" type="submit">Save</button>
+            </div>
+          </form>
+
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  <footer class="py-5 text-center text-[11px] text-gray-600">
+    QOCET · Forum
+  </footer>
+
+  <script>
+    // Sidenav
+    const openBtn = document.getElementById("openSidenav");
+    const closeBtn = document.getElementById("closeSidenav");
+    const overlay = document.getElementById("sidenavOverlay");
+    const drawer = document.getElementById("sidenav");
+    const backdrop = document.getElementById("sidenavBackdrop");
+
+    function openNav() {
+      overlay.classList.remove("hidden");
+      requestAnimationFrame(() => drawer.classList.remove("-translate-x-full"));
+    }
+    function closeNav() {
+      drawer.classList.add("-translate-x-full");
+      setTimeout(() => overlay.classList.add("hidden"), 200);
+    }
+    openBtn?.addEventListener("click", openNav);
+    closeBtn?.addEventListener("click", closeNav);
+    backdrop?.addEventListener("click", closeNav);
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !overlay.classList.contains("hidden")) closeNav();
+    });
+
+    // New post modal
+    function openNewPost(){ document.getElementById('newPostModal')?.classList.remove('hidden'); }
+    function closeNewPost(){ document.getElementById('newPostModal')?.classList.add('hidden'); }
+
+    // Edit post modal (safe with tojson)
+    function openEditPost(id, title, content, categoryId){
+      const modal = document.getElementById('editPostModal');
+      const form = document.getElementById('editPostForm');
+
+      // IMPORTANT: you must have a matching route in app.py:
+      // @app.post("/forum/post/<int:post_id>/edit")
+      form.action = `/forum/post/${id}/edit`;
+
+      document.getElementById('editTitle').value = title;
+      document.getElementById('editContent').value = content;
+      document.getElementById('editCategory').value = categoryId || "";
+
+      modal.classList.remove('hidden');
+    }
+    function closeEditPost(){ document.getElementById('editPostModal')?.classList.add('hidden'); }
+  </script>
+</body>
+</html>
